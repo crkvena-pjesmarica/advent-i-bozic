@@ -3,7 +3,8 @@
   const all=window.POPIS, $=id=>document.getElementById(id);
   const el=(tag,txt)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;return a;};
   const collator=new Intl.Collator('hr',{sensitivity:'base'}), compare=(a,b)=>collator.compare(a,b);
-  const norm=s=>s.toLocaleLowerCase('hr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'dj').replace(/['’ʼ]/g,'');
+  const norm=s=>s.toLocaleLowerCase('hr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'dj')
+    .replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ß/g,'ss').replace(/['’ʼ]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const sections=[['sve','Sve'],['advent','Adventske'],['bozic','Božićne'],['tiha','Tiha noć'],['traze','Pjesme bez nota'],['tekst','Tekst za dopunu']];
   let state=new URLSearchParams(location.search), filter=sections.some(([key])=>key===state.get('skupina'))?state.get('skupina'):'sve';
   let playing=null, audio=null,timer;
@@ -34,6 +35,7 @@
     if(metadata && (s.multi || s.title.toLowerCase()!==metadata.toLowerCase()))d.append(el('small',metadata));
     li.append(d);
     if(s.zvuk){const b=el('button','♪ Početak');b.type='button';b.className='slusaj';b.setAttribute('aria-label','Poslušaj početak pjesme '+s.title);b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>play(s,b));li.append(b);}
+    else if(s.vanjskeNote){const a=el('a','Note (PDF)');a.className='vanjske-note';a.href=s.vanjskeNote;a.setAttribute('aria-label','Otvori vanjske note za '+s.title);li.append(a);}
     return li;
   }
   function render(){
@@ -45,7 +47,7 @@
       if(lng && !s.jezikPopis.includes(lng))return false;
       if(filter==='tiha')return s.multi;
       if(filter==='traze')return !s.dostupneNote&&!s.knjizevna;
-      if(filter==='tekst')return s.nepotpunTekst;
+      if(filter==='tekst')return lng?s.tekstZaDopunu.includes(lng):s.tekstZaDopunu.length>0;
       if(filter==='sve')return true;
       return !s.multi&&!s.knjizevna&&s.season===filter;
     });

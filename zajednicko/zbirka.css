@@ -26,6 +26,7 @@ label select{margin-inline-start:.35em}
 #popis small{display:block;color:var(--blijedo);font-size:calc(.92rem * var(--vel-lista));margin-top:.17rem}
 .slusaj{padding:.44rem .75rem;min-height:38px;color:var(--naglasak);white-space:nowrap}
 .slusaj[aria-pressed=true]{background:var(--istak-pozadina)}
+#popis .vanjske-note,.vanjske-note{font:600 .91rem/1.4 system-ui,sans-serif;text-decoration:underline;text-underline-offset:.16em}
 .nadnaslov{font:600 .89rem/1.45 system-ui,sans-serif;color:var(--blijedo);margin:1.3rem 0 .32rem}
 .pjesma .zaglavlje h1{font-weight:600;font-size:clamp(1.8rem,4.2vw,2.4rem);line-height:1.16}
 #jezici label,#usporedba label{display:block;font:500 .95rem/1.35 system-ui,sans-serif;margin:1rem 0}

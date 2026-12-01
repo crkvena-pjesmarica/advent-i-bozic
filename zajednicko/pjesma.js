@@ -160,7 +160,7 @@
     var dostupno = Math.max(1, sirinaCrtanja - 8);
     var jedinice = Math.floor(dostupno / mjerilo);
     var k = P.kitice[kitica];
-    var abc = abcZaPrikaz(k.abc, 12.75 * velicina / mjerilo);
+    var abc = abcZaPrikaz(k.abc || P.kitice[P.cjelina].abc, 12.75 * velicina / mjerilo);
     var usko = jedinice < 550;
     function spojiRetke(tune) {
       if (usko) tune.lines = tune.deline({ lineBreaks: false });
@@ -322,9 +322,9 @@
     if (stanje.classList.contains('greska')) return;
     var oznaka = P.kitice[kitica].cjelovit ? 'Cijela pjesma' : P.kitice[kitica].broj + '. kitica' + (P.kitice[kitica].oznaka ? ' (' + P.kitice[kitica].oznaka + ')' : '');
     if (zvuk.paused) {
-      if (zvuk.ended) {
+      if (zvuk.ended || (P.kitice[kitica].do !== undefined && t >= P.kitice[kitica].do - 0.02)) {
         stanje.textContent = cijelaPjesma ? 'Pjesma je odsvirana do kraja.' : oznaka + ' – kraj.';
-      } else if (t > 0.05) {
+      } else if (t > (P.kitice[kitica].od || 0) + 0.05) {
         stanje.textContent = oznaka + ' – pauza.';
       } else {
         stanje.textContent = oznaka + ' – spremno. Dodirnite „Sviraj”.';
@@ -391,7 +391,9 @@
       zvuk.pause();
       return;
     }
-    if (zvuk.ended) odaberiKiticu(cijelaPjesma ? (P.cjelina || 0) : kitica, cijelaPjesma);
+    if (zvuk.ended || (P.kitice[kitica].do !== undefined && zvuk.currentTime >= P.kitice[kitica].do - 0.02)) {
+      odaberiKiticu(cijelaPjesma ? (P.cjelina || 0) : kitica, cijelaPjesma);
+    }
     sviraj();
   });
 
@@ -445,6 +447,8 @@
     var i = Number(nota.getAttribute('data-nota'));
     var d = odabraniDogadaj(i);
     if (!d) return;
+    var k = P.kitice[kitica];
+    if (k.od !== undefined && (d[0] < k.od || d[0] >= k.do)) odaberiKiticu(P.cjelina, true);
     var zahtjev = ++zahtjevZaNotu;
     var putanja = P.zvukovi[P.kitice[kitica].zvuk].datoteka;
     var snimka = pripremiSnimku(putanja);
@@ -492,6 +496,12 @@
   }
 
   function prijelazAkoTreba() {
+    var k = P.kitice[kitica];
+    if (!zvuk.paused && !zvuk.seeking && k.do !== undefined && zvuk.currentTime >= k.do) {
+      zvuk.pause();
+      postaviVrijeme(k.do);
+      return;
+    }
     if (!cijelaPjesma || kitica + 1 >= P.kitice.length || zvuk.paused || zvuk.seeking) return;
     var zadnji = dogadaji[dogadaji.length - 1];
     if (zvuk.currentTime >= zadnji[0] + zadnji[1]) sljedecaKitica();
@@ -522,7 +532,7 @@
       zvuk.setAttribute('src', z.datoteka);
       zvuk.load();
     }
-    postaviVrijeme(0);
+    postaviVrijeme(P.kitice[k].od || 0);
     Array.prototype.forEach.call(izborKitice.querySelectorAll('button'), function (b, i) {
       b.setAttribute('aria-pressed', cijelaPjesma ? b.id === 'sve' : i === k);
     });
@@ -532,7 +542,9 @@
     var odabrana = P.kitice[k];
     var poruka = $('notna-napomena');
     poruka.replaceChildren();
-    if (odabrana.osnovni && odabrana.tekst.some(Boolean)) {
+    if (odabrana.od !== undefined) {
+      poruka.textContent = 'Prikazana je cijela partitura. Svira se odabrana kitica.';
+    } else if (odabrana.osnovni && odabrana.tekst.some(Boolean)) {
       poruka.textContent = 'Tekst odabrane kitice za pjevanje uz napjev';
     } else if (odabrana.bezPodteksta) {
       poruka.textContent = 'Slogovi još nisu potpisani pod note.';

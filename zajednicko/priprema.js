@@ -31,7 +31,9 @@
     $('tekst').querySelector('h2').textContent='Hrvatski prijevod';
     const info=$('tekst-napomena'); info.hidden=false;
     info.append(document.createTextNode('Pjevani tekst ove inačice tek treba dopuniti. Cjelovit izvornik potraži u '));
-    const link=el('a','navedenim izvorima');link.href='#izvori';info.append(link,document.createTextNode('.'));
+    const link=el('a','navedenim izvorima');link.href='#izvori';
+    if(params.has('ugradeno')){const url=new URL(location.href);url.searchParams.delete('ugradeno');url.hash='izvori';link.href=url;link.target='_blank';link.rel='noopener';}
+    info.append(link,document.createTextNode('.'));
   }
   if(!list.children.length && P.summary)list.append(el('li',P.summary));
   const sources=$('izvori').querySelector('ul');
@@ -81,6 +83,8 @@
     });
     const scale=()=>{list.style.fontSize=17*sizes[size]+'px';buttons[0].disabled=size===0;buttons[1].disabled=size===sizes.length-1;};
     scale();
-    if(!P.literary){const p=$('notna-napomena');p.hidden=false;p.textContent=P.nedostaje||'Notni zapis još se traži.';}
+    if(!P.literary){const p=$('notna-napomena');p.hidden=false;p.textContent=P.nedostaje||'Notni zapis još se traži.';
+      if(P.vanjskeNote){const a=el('a','Otvori note (PDF)');a.href=P.vanjskeNote;a.className='vanjske-note';p.append(document.createTextNode(' '),a);}
+    }
   }
 })();
