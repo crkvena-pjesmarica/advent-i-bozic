@@ -1,6 +1,7 @@
 (function(){
   'use strict';
   const params=new URLSearchParams(location.search), entries=window.INACICE;
+  const revizija=new URL(document.currentScript.src).search;
   const P=entries.find(x=>x.lang===params.get('jezik'))||entries.find(x=>x.lang==='de')||entries[0];
   window.PJESMA=P;
   function el(tag,txt){const n=document.createElement(tag);if(txt)n.textContent=txt;return n;}
@@ -71,7 +72,7 @@
     label.append(sel);section.append(label);
   }
   if(P.kitice.length){
-    const js=el('script');js.src='../../zajednicko/abcjs-basic-min.js';js.onload=()=>{const player=el('script');player.src='../../zajednicko/pjesma.js';document.body.append(player);};document.body.append(js);
+    const js=el('script');js.src='../../zajednicko/abcjs-basic-min.js'+revizija;js.onload=()=>{const player=el('script');player.src='../../zajednicko/pjesma.js'+revizija;document.body.append(player);};document.body.append(js);
   } else {
     $('note').hidden=true;$('izbor-kitice').hidden=true;$('sviraj').hidden=true;document.querySelector('.redak-stanja').hidden=true;
     const controls=document.querySelector('.gumbi'),sizes=[.85,1,1.15,1.3,1.5,1.75];

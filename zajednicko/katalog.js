@@ -47,7 +47,10 @@
       if(lng && !s.jezikPopis.includes(lng))return false;
       if(filter==='tiha')return s.multi;
       if(filter==='traze')return !s.dostupneNote&&!s.knjizevna;
-      if(filter==='tekst')return lng?s.tekstZaDopunu.includes(lng):s.tekstZaDopunu.length>0;
+      if(filter==='tekst'){
+        const jezici=s.tekstZaDopunu || (s.nepotpunTekst?s.jezikPopis:[]);
+        return lng?jezici.includes(lng):jezici.length>0;
+      }
       if(filter==='sve')return true;
       return !s.multi&&!s.knjizevna&&s.season===filter;
     });
