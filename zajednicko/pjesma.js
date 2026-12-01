@@ -26,6 +26,11 @@
   var cijelaPjesma = false;
   var trazenoVrijeme = null;
   var dogadaji = [];
+  var prikazaniZapisi = new Map();
+  var promatracZapisa;
+  var prikaz = '';
+  var prolazi = [];
+  var aktivniProlaz = -1;
   var elementi = []; // indeks note -> { abcelem, svg: [] }
   var trenutna = -1;
   var animacija = null;
@@ -145,21 +150,14 @@
     tune.lines = rezultat;
   }
 
-  function nacrtajNote() {
-    // Ako korisnik čita tekst ili izvore ispod nota, nova visina nota ne smije pomaknuti stranicu.
-    var trakaDno = document.querySelector('.upravljanje').getBoundingClientRect().bottom;
-    var prije = noteDiv.getBoundingClientRect();
-    var polozaj = window.pageYOffset;
-    // Za vrijeme crtanja okvir ne smije privremeno skratiti dokument (preglednik bi tada pomaknuo stranicu).
-    noteDiv.style.minHeight = prije.height ? prije.height + 'px' : '';
+  function nacrtajZapis(okvirZapisa, indeksKitice) {
     var velicina = velicine[odabranaVelicina];
     // Slogovi rastu kao tekst kitice. Umjerenije povećanje crtovlja ostavlja
     // im više mjesta iza ključa i predznaka na uskom zaslonu.
     var mjerilo = velicina <= 1 ? velicina : 1 + (velicina - 1) / 2;
-    sirinaCrtanja = noteDiv.clientWidth;
     var dostupno = Math.max(1, sirinaCrtanja - 8);
     var jedinice = Math.floor(dostupno / mjerilo);
-    var k = P.kitice[kitica];
+    var k = P.kitice[indeksKitice];
     var abc = abcZaPrikaz(k.abc || P.kitice[P.cjelina].abc, 12.75 * velicina / mjerilo);
     var usko = jedinice < 550;
     function spojiRetke(tune) {
@@ -170,14 +168,14 @@
       add_classes: true, selectTypes: false, minPadding: 3, afterParsing: spojiRetke,
       paddingleft: 4, paddingright: 4, paddingtop: 4, paddingbottom: 10
     };
-    var vo = window.ABCJS.renderAbc(noteDiv, abc, parametri)[0];
-    var svg = noteDiv.querySelector('svg');
+    var vo = window.ABCJS.renderAbc(okvirZapisa, abc, parametri)[0];
+    var svg = okvirZapisa.querySelector('svg');
     if (svg.width.baseVal.value > jedinice) {
       var prijelomi = vo.lines.map(function (red) { return prijelomiZapisa(red, parametri.staffwidth); });
       if (prijelomi.some(function (r) { return r.length; })) {
         parametri.afterParsing = function (tune) { spojiRetke(tune); razdijeliRetke(tune, prijelomi); };
-        vo = window.ABCJS.renderAbc(noteDiv, abc, parametri)[0];
-        svg = noteDiv.querySelector('svg');
+        vo = window.ABCJS.renderAbc(okvirZapisa, abc, parametri)[0];
+        svg = okvirZapisa.querySelector('svg');
       }
     }
     var sirina = svg.width.baseVal.value;
@@ -192,18 +190,12 @@
     svg.setAttribute('height', visina * mjerilo);
     // abcjs okviru upiše visinu nepovećanog zapisa i overflow: hidden; bijeli okvir
     // mora rasti s povećanim zapisom, inače se odsijeku zadnji redci i slogovi.
-    noteDiv.style.removeProperty('height');
-    noteDiv.style.removeProperty('overflow');
-    noteDiv.style.minHeight = '';
-    var poslije = noteDiv.getBoundingClientRect();
-    if (prije.height) {
-      // Čita li se tekst ispod nota, zadrži ga na istom mjestu; inače ostavi stranicu gdje je bila.
-      var pomak = prije.bottom <= trakaDno ? poslije.height - prije.height : 0;
-      if (Math.abs(window.pageYOffset - (polozaj + pomak)) > 0.5) window.scrollTo(0, polozaj + pomak);
-    }
+    okvirZapisa.style.removeProperty('height');
+    okvirZapisa.style.removeProperty('overflow');
+    okvirZapisa.style.removeProperty('min-height');
 
     // abcjs ispisuje znak „_” (produljenje sloga) kao dio sloga; pjevaču je dovoljan sam slog.
-    Array.prototype.forEach.call(noteDiv.querySelectorAll('.abcjs-lyric'), function (el) {
+    Array.prototype.forEach.call(okvirZapisa.querySelectorAll('.abcjs-lyric'), function (el) {
       var hodac = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
       for (var n = hodac.nextNode(); n; n = hodac.nextNode()) {
         if (/_\s*$/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/_+\s*$/, '');
@@ -212,8 +204,8 @@
 
     // Za svaku notu: njezini SVG elementi i nota koja nosi slog (kod više
     // nota na istom slogu to je prva od njih, pa slog ostaje istaknut).
-    elementi = [];
-    var vlasnikSloga = -1;
+    var nacrtano = [];
+    var vlasniciSlogova = [];
     vo.lines.forEach(function (redak, r) {
       if (!redak.staff) return;
       redak.staff[0].voices[0].forEach(function (el) {
@@ -221,7 +213,7 @@
         var svg = (el.abselem && el.abselem.elemset) || [];
         var slogovi = [];
         svg.forEach(function (s) {
-          s.setAttribute('data-nota', elementi.length);
+          s.setAttribute('data-nota', nacrtano.length);
           // I prazna sredina notne glave i prostor neposredno uz nju primaju dodir.
           if (s.tagName.toLowerCase() === 'g') {
             var okvir = s.getBBox();
@@ -237,23 +229,104 @@
           if (s.classList && s.classList.contains('abcjs-lyric')) slogovi.push(s);
           if (s.querySelectorAll) Array.prototype.push.apply(slogovi, s.querySelectorAll('.abcjs-lyric'));
         });
-        var imaSlog = !!(el.lyric && el.lyric[0] && el.lyric[0].syllable);
-        if (imaSlog) vlasnikSloga = elementi.length;
-        elementi.push({
+        var slogoviNote = el.lyric || [];
+        slogoviNote.forEach(function (slog, red) {
+          if (slog.syllable) vlasniciSlogova[red] = nacrtano.length;
+        });
+        nacrtano.push({
           abcelem: el, svg: svg, slogovi: slogovi, redak: r,
-          vlasnik: !el.rest && !imaSlog ? vlasnikSloga : -1,
+          vlasnici: el.rest ? [] : vlasniciSlogova.slice()
         });
       });
     });
-    var ocekivano = dogadaji.reduce(function (m, d) { return Math.max(m, d[2] + 1); }, 0);
-    if (elementi.length !== ocekivano) {
-      console.warn('Broj nacrtanih nota (' + elementi.length + ') ne odgovara podacima (' + ocekivano + ').');
+    return nacrtano;
+  }
+
+  function iscrtajKiticu(i) {
+    var zapis = prikazaniZapisi.get(i);
+    if (!zapis.elementi) {
+      zapis.elementi = nacrtajZapis(zapis.okvir, i);
+      if (promatracZapisa) promatracZapisa.unobserve(zapis.okvir);
     }
+    return zapis.elementi;
+  }
+
+  function nacrtajNote() {
+    var sve = cijelaPjesma && !P.dionice && P.cjelina === undefined &&
+      P.kitice.length > 1 && P.kitice.every(function (k) { return !k.bezPodteksta; });
+    var noviPrikaz = [sve ? 'sve' : kitica, noteDiv.clientWidth, odabranaVelicina].join('/');
+    if (prikaz !== noviPrikaz) {
+      prikaz = noviPrikaz;
+      var prije = noteDiv.getBoundingClientRect();
+      var ispod = prije.height && prije.bottom <= document.querySelector('.upravljanje').getBoundingClientRect().bottom;
+      var polozaj = window.pageYOffset;
+      noteDiv.style.minHeight = prije.height ? prije.height + 'px' : '';
+      sirinaCrtanja = noteDiv.clientWidth;
+      if (promatracZapisa) promatracZapisa.disconnect();
+      prikazaniZapisi.clear();
+      noteDiv.replaceChildren();
+      var indeksi = sve ? P.kitice.map(function (_, i) { return i; }) : [kitica];
+      indeksi.forEach(function (i) {
+        if (sve) {
+          var naslov = document.createElement('h2');
+          naslov.className = 'naslov-notne-kitice';
+          naslov.textContent = P.kitice[i].oznaka || P.kitice[i].broj + '. kitica';
+          noteDiv.appendChild(naslov);
+        }
+        var okvir = document.createElement('div');
+        okvir.dataset.kitica = i;
+        noteDiv.appendChild(okvir);
+        prikazaniZapisi.set(i, {okvir: okvir, elementi: null});
+      });
+      // Na dugim pjesmama iscrtavaj udaljene kitice tek kad se približe zaslonu.
+      iscrtajKiticu(kitica);
+      var visina = prikazaniZapisi.get(kitica).okvir.offsetHeight;
+      if (sve && indeksi.length > 6 && 'IntersectionObserver' in window) {
+        promatracZapisa = new IntersectionObserver(function (unosi) {
+          unosi.forEach(function (u) {
+            var i = Number(u.target.dataset.kitica);
+            if (u.isIntersecting && prikazaniZapisi.get(i)?.okvir === u.target) iscrtajKiticu(i);
+          });
+        }, {rootMargin:'500px 0px'});
+        indeksi.forEach(function (i) {
+          if (i === kitica) return;
+          var okvir = prikazaniZapisi.get(i).okvir;
+          okvir.style.minHeight = visina + 'px';
+          promatracZapisa.observe(okvir);
+        });
+      } else {
+        indeksi.forEach(iscrtajKiticu);
+      }
+      noteDiv.style.minHeight = '';
+      if (ispod) {
+        var cilj = polozaj + noteDiv.getBoundingClientRect().height - prije.height;
+        if (Math.abs(window.pageYOffset - cilj) > 0.5) window.scrollTo(0, cilj);
+      }
+    }
+    elementi = iscrtajKiticu(kitica);
     trenutna = -1;
+    aktivniProlaz = -1;
     dodirnuta = -1;
     zadnjiRedak = null;
     osvjezi();
   }
+
+  function nacrtajVidljiveKitice(sve) {
+    prikazaniZapisi.forEach(function (z, i) {
+      if (z.elementi) return;
+      var p = z.okvir.getBoundingClientRect();
+      if (sve || (p.bottom >= -500 && p.top <= window.innerHeight + 500)) iscrtajKiticu(i);
+    });
+  }
+  window.addEventListener('beforeprint', function () { nacrtajVidljiveKitice(true); });
+  var odgodaPregleda;
+  window.addEventListener('scroll', function () {
+    if (prikazaniZapisi.size <= 6 || odgodaPregleda) return;
+    odgodaPregleda = window.setTimeout(function () {
+      odgodaPregleda = null;
+      nacrtajVidljiveKitice(false);
+    }, 40);
+  }, {passive:true});
 
   /** Svjetlocrvena oznaka dodirnute note; nestaje čim sviranje od nje krene. */
   function oznaciDodir(indeks) {
@@ -270,15 +343,25 @@
     var e = elementi[indeks];
     if (!e) return;
     e.svg.forEach(function (s) { s.classList.toggle('trenutna', ukljuci); });
-    if (e.vlasnik >= 0 && elementi[e.vlasnik]) {
-      elementi[e.vlasnik].slogovi.forEach(function (s) { s.classList.toggle('trenutna', ukljuci); });
+    var red = Math.min(aktivniProlaz < 0 ? 0 : aktivniProlaz, e.vlasnici.length - 1);
+    var vlasnik = elementi[e.vlasnici[red]];
+    if (vlasnik) {
+      vlasnik.slogovi.forEach(function (s) {
+        if (vlasnik !== e) s.classList.toggle('trenutna', ukljuci);
+        if ((vlasnik.abcelem.lyric || []).length > 1) {
+          Array.from(s.querySelectorAll('tspan')).forEach(function (dio, i) {
+            dio.classList.toggle('drugi-prolaz', ukljuci && i !== red);
+          });
+        }
+      });
     }
   }
 
-  function postaviTrenutnu(indeks) {
-    if (indeks === trenutna) return;
+  function postaviTrenutnu(indeks, prolaz) {
+    if (indeks === trenutna && prolaz === aktivniProlaz) return;
     if (trenutna >= 0) oznaci(trenutna, false);
     trenutna = indeks;
+    aktivniProlaz = prolaz;
     if (indeks < 0) return;
     oznaci(indeks, true);
     var e = elementi[indeks];
@@ -311,7 +394,7 @@
     if (i >= 0 && !zvuk.paused && !zvuk.ended) {
       var d = dogadaji[i];
       var poslijeKraja = i === dogadaji.length - 1 && t > d[0] + d[1] + 0.3;
-      postaviTrenutnu(poslijeKraja ? -1 : d[2]);
+      postaviTrenutnu(poslijeKraja ? -1 : d[2], prolazi[i]);
     } else {
       postaviTrenutnu(-1);
     }
@@ -320,7 +403,7 @@
 
   function prikaziStanje(t, i) {
     if (stanje.classList.contains('greska')) return;
-    var oznaka = P.kitice[kitica].cjelovit ? 'Cijela pjesma' : P.kitice[kitica].broj + '. kitica' + (P.kitice[kitica].oznaka ? ' (' + P.kitice[kitica].oznaka + ')' : '');
+    var oznaka = P.dionice ? P.kitice[kitica].oznaka : P.kitice[kitica].cjelovit ? 'Cijela pjesma' : P.kitice[kitica].broj + '. kitica' + (P.kitice[kitica].oznaka ? ' (' + P.kitice[kitica].oznaka + ')' : '');
     if (zvuk.paused) {
       if (zvuk.ended || (P.kitice[kitica].do !== undefined && t >= P.kitice[kitica].do - 0.02)) {
         stanje.textContent = cijelaPjesma ? 'Pjesma je odsvirana do kraja.' : oznaka + ' – kraj.';
@@ -410,7 +493,7 @@
   function pocetnoStanje() {
     odabirBrzine.value = '1';
     postaviBrzinu(1);
-    odaberiKiticu(P.cjelina || 0, true);
+    odaberiKiticu(P.cjelina || 0, !P.dionice);
   }
 
   // Lokalna kopija MP3-a omogućuje skok i kada poslužitelj zanemari Range.
@@ -444,8 +527,14 @@
   noteDiv.addEventListener('click', function (e) {
     var nota = e.target.closest('[data-nota]');
     if (!nota) return;
+    var novaKitica = Number(nota.closest('[data-kitica]').dataset.kitica);
+    if (novaKitica !== kitica) odaberiKiticu(novaKitica, cijelaPjesma);
     var i = Number(nota.getAttribute('data-nota'));
-    var d = odabraniDogadaj(i);
+    var potpis = e.target.closest('.abcjs-lyric tspan');
+    var redPotpisa = potpis ? Array.prototype.indexOf.call(potpis.parentNode.children, potpis) : -1;
+    var d = redPotpisa < 0 || (elementi[i].abcelem.lyric || []).length < 2
+      ? odabraniDogadaj(i)
+      : dogadaji.filter(function (dogadaj) { return dogadaj[2] === i; })[redPotpisa];
     if (!d) return;
     var k = P.kitice[kitica];
     if (k.od !== undefined && (d[0] < k.od || d[0] >= k.do)) odaberiKiticu(P.cjelina, true);
@@ -522,10 +611,18 @@
   function odaberiKiticu(k, cijela) {
     zahtjevZaNotu++;
     cijelaPjesma = !!cijela;
+    postaviTrenutnu(-1);
+    oznaciDodir(-1);
     zvuk.pause();
     kitica = k;
     var z = P.zvukovi[P.kitice[k].zvuk];
     dogadaji = z.dogadaji;
+    var posjeti = [];
+    prolazi = dogadaji.map(function (d) {
+      var p = posjeti[d[2]] || 0;
+      posjeti[d[2]] = p + 1;
+      return p;
+    });
     var snimka = pripremiSnimku(z.datoteka);
     var stariIzvor = zvuk.getAttribute('src');
     if (stariIzvor !== z.datoteka && (!snimka.url || stariIzvor !== snimka.url)) {
@@ -565,18 +662,20 @@
     var oznaka = document.createElement('span');
     oznaka.className = 'oznaka';
     if (P.kitice.length === 1 && P.kitice[0].cjelovit) { izborKitice.hidden = true; return; }
-    oznaka.textContent = 'Kitica';
+    oznaka.textContent = P.dionice ? 'Dionica' : 'Kitica';
+    if (P.dionice) izborKitice.setAttribute('aria-label', 'Izbor dionice');
     izborKitice.appendChild(oznaka);
     P.kitice.forEach(function (k, i) {
       if (k.cjelovit) return;
       var b = document.createElement('button');
       b.type = 'button';
-      b.textContent = k.broj + '.';
-      b.setAttribute('aria-label', k.broj + '. kitica');
+      b.textContent = P.dionice ? k.oznaka : k.broj + '.';
+      b.setAttribute('aria-label', P.dionice ? k.oznaka : k.broj + '. kitica');
       b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', function () { odaberiKiticu(i); });
       izborKitice.appendChild(b);
     });
+    if (P.dionice) return;
     var sve = document.createElement('button');
     sve.type = 'button';
     sve.id = 'sve';
@@ -665,12 +764,14 @@
       vrijeme: zvuk.currentTime,
       pauzirano: zvuk.paused,
       trenutna: trenutna,
-      slog: trenutna >= 0 && elementi[trenutna].abcelem.lyric ? elementi[trenutna].abcelem.lyric[0].syllable : null,
+      slog: trenutna >= 0 && elementi[trenutna].abcelem.lyric
+        ? elementi[trenutna].abcelem.lyric[Math.min(aktivniProlaz || 0, elementi[trenutna].abcelem.lyric.length - 1)]?.syllable
+        : null,
       oznaceno: document.querySelectorAll('#note .trenutna').length,
       oznacenTekst: Array.prototype.map.call(document.querySelectorAll('#note .trenutna'), function (e) { return e.textContent; }).join(''),
       brojNota: elementi.length,
       brojRedaka: elementi.length ? elementi[elementi.length - 1].redak + 1 : 0,
-      melizme: elementi.map(function (e, i) { return e.vlasnik >= 0 ? i : -1; }).filter(function (i) { return i >= 0; }),
+      melizme: elementi.map(function (e, i) { return e.vlasnici.some(function (v) { return v !== i; }) ? i : -1; }).filter(function (i) { return i >= 0; }),
       gumb: gumbSviraj.textContent,
       dodirnuta: dodirnuta,
       brzine: Array.prototype.map.call(odabirBrzine.options, function (o) { return o.value; }),

@@ -25,7 +25,7 @@
     const b=el('span',v.label||label);b.className='broj';
     p.append(b);p.append(document.createTextNode(v.v||''));p.className='izvorni-stih';
     if(v.v)row.append(p);
-    if(v.hr){const tr=el('p',v.hr);tr.className='prijevod';tr.lang='hr';if(!v.v){const uv=el('strong',label+' ');tr.prepend(uv);}row.append(tr);}
+    if(v.hr){const tr=el('p',v.hr);tr.className='prijevod';tr.lang='hr';if(!v.v){const uv=el('strong',(v.label||label)+' ');tr.prepend(uv);}row.append(tr);}
     list.append(row);
   });
   if(P.nepotpunTekst){
@@ -37,8 +37,14 @@
     info.append(link,document.createTextNode('.'));
   }
   if(!list.children.length && P.summary)list.append(el('li',P.summary));
+  if(P.notnoIzdanje && /^https:\/\//.test(P.notnoIzdanje.url)){
+    const p=el('p');p.className='notna-napomena';
+    const link=el('a',P.notnoIzdanje.label||'Otvori tiskane note');
+    link.href=P.notnoIzdanje.url;link.className='vanjske-note';
+    p.append(link);$('note').before(p);
+  }
   const sources=$('izvori').querySelector('ul');
-  sources.append(el('li','Tekst prema pjesmarici Silent Night II, str. '+P.pages+'.'));
+  if(P.pages)sources.append(el('li','Tekst prema pjesmarici Silent Night II, str. '+P.pages+'.'));
   if(P.napjev)sources.append(el('li',P.napjev));
   for (const s of P.izvori){
     const li=el('li');

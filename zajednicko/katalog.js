@@ -5,7 +5,7 @@
   const collator=new Intl.Collator('hr',{sensitivity:'base'}), compare=(a,b)=>collator.compare(a,b);
   const norm=s=>s.toLocaleLowerCase('hr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'dj')
     .replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ß/g,'ss').replace(/['’ʼ]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-  const sections=[['sve','Sve'],['advent','Adventske'],['bozic','Božićne'],['tiha','Tiha noć'],['traze','Pjesme bez nota'],['tekst','Tekst za dopunu']];
+  const sections=[['sve','Sve'],['advent','Adventske'],['bozic','Božićne'],['tiha','Tiha noć'],['tekst','Tekst za dopunu']];
   let state=new URLSearchParams(location.search), filter=sections.some(([key])=>key===state.get('skupina'))?state.get('skupina'):'sve';
   let playing=null, audio=null,timer;
   function stop(){
@@ -46,7 +46,6 @@
       if(!norm(s.title+' '+s.trazenje).includes(word))return false;
       if(lng && !s.jezikPopis.includes(lng))return false;
       if(filter==='tiha')return s.multi;
-      if(filter==='traze')return !s.dostupneNote&&!s.knjizevna;
       if(filter==='tekst'){
         const jezici=s.tekstZaDopunu || (s.nepotpunTekst?s.jezikPopis:[]);
         return lng?jezici.includes(lng):jezici.length>0;
@@ -58,13 +57,13 @@
     $('rezultat-pretrage').textContent=items.length?items.length+' '+suffix:'Nema pjesama za taj izbor.';
     const grouped=new Map();
     for(const s of items){
-      const section=s.multi?'Tiha noć':s.knjizevna?'Književni dodatak':!s.dostupneNote?'Pjesme bez nota':s.season==='advent'?'Adventske pjesme':'Božićne pjesme';
+      const section=s.multi?'Tiha noć':s.knjizevna?'Književni dodatak':s.season==='advent'?'Adventske pjesme':'Božićne pjesme';
       if(!grouped.has(section))grouped.set(section,[]);
       grouped.get(section).push(s);
     }
     function addList(container,records){const ul=el('ul');records.sort((a,b)=>compare(a.title,b.title)).forEach(s=>ul.append(row(s)));container.append(ul);}
     if(order==='abeceda')addList(holder,items);
-    else for(const title of ['Adventske pjesme','Božićne pjesme','Tiha noć','Pjesme bez nota','Književni dodatak']){
+    else for(const title of ['Adventske pjesme','Božićne pjesme','Tiha noć','Književni dodatak']){
       if(!grouped.has(title))continue;const section=el('section');section.append(el('h2',title));holder.append(section);
       const subset=grouped.get(title);
       if(subset[0].multi||subset[0].knjizevna){addList(section,subset);continue;}

@@ -48,3 +48,6 @@ label select{margin-inline-start:.35em}
 @media(min-width:840px){.ima-usporedbu>.okvir,.ima-usporedbu>.upravljanje>.okvir{max-width:80rem}.ima-usporedbu .usporedni-prikaz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem}}
 :focus-visible{outline:2px solid var(--naglasak);outline-offset:3px}
 @media(max-width:480px){.naslov-zbirke{padding:1.45rem 0 1rem!important}.redak-stanja{flex-wrap:wrap}.slusaj{font-size:.85rem}#popis li>div{flex-basis:9rem}.sažetak-popisa{align-items:flex-start}}
+.naslov-notne-kitice{font:600 .94rem/1.35 system-ui,sans-serif;color:var(--blijedo);margin:1rem .5rem .3rem}
+.naslov-notne-kitice:first-child{margin-top:.25rem}
+.note .trenutna .drugi-prolaz{fill:var(--tekst)!important;color:var(--tekst);stroke:none;font-weight:normal}
