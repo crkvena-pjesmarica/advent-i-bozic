@@ -1,0 +1,86 @@
+(function(){
+  'use strict';
+  const params=new URLSearchParams(location.search), entries=window.INACICE;
+  const P=entries.find(x=>x.lang===params.get('jezik'))||entries.find(x=>x.lang==='de')||entries[0];
+  window.PJESMA=P;
+  function el(tag,txt){const n=document.createElement(tag);if(txt)n.textContent=txt;return n;}
+  const $=id=>document.getElementById(id);
+  const tiha=P.skupina==='tiha-noc';
+  const title=tiha?'Tiha noć':P.naslov;
+  $('naslov').textContent=title;
+  document.title=title+' · Adventske i božićne pjesme';
+  $('razdoblje').textContent=(P.literary?'Književni dodatak':P.season==='advent'?'Advent':'Božić')+' · '+P.jezik+(P.svjetovna?' · Svjetovna pjesma':'');
+  if(tiha){
+    const l=el('label','Jezik ');const select=el('select');select.id='izbor-jezika';
+    entries.forEach(v=>{const o=el('option',v.jezik+' · '+v.naslov);o.value=v.lang;o.selected=v.id===P.id;select.append(o);});
+    select.addEventListener('change',()=>{params.set('jezik',select.value);location.search=params.toString();});
+    l.append(select);$('jezici').append(l);
+  }
+  if(params.has('ugradeno')){document.body.classList.add('ugradeni-zapis','s-tekstom');}
+  const list=$('tekst-kitica'); let n=0;
+  P.verses.forEach((v,i)=>{
+    const row=el('li');row.dataset.verse=i;const p=el('p');p.lang=P.lang;
+    const label=v.kind==='refren'?'Pripjev':String(++n)+'.';
+    const b=el('span',v.label||label);b.className='broj';
+    p.append(b);p.append(document.createTextNode(v.v||''));p.className='izvorni-stih';
+    if(v.v)row.append(p);
+    if(v.hr){const tr=el('p',v.hr);tr.className='prijevod';tr.lang='hr';if(!v.v){const uv=el('strong',label+' ');tr.prepend(uv);}row.append(tr);}
+    list.append(row);
+  });
+  if(P.nepotpunTekst){
+    $('tekst').querySelector('h2').textContent='Hrvatski prijevod';
+    const info=$('tekst-napomena'); info.hidden=false;
+    info.append(document.createTextNode('Pjevani tekst ove inačice tek treba dopuniti. Cjelovit izvornik potraži u '));
+    const link=el('a','navedenim izvorima');link.href='#izvori';info.append(link,document.createTextNode('.'));
+  }
+  if(!list.children.length && P.summary)list.append(el('li',P.summary));
+  const sources=$('izvori').querySelector('ul');
+  sources.append(el('li','Tekst prema pjesmarici Silent Night II, str. '+P.pages+'.'));
+  if(P.napjev)sources.append(el('li',P.napjev));
+  for (const s of P.izvori){
+    const li=el('li');
+    if(s.url && /^(https?:\/\/|(?:\.\.\/|\.\/)?izvori\/)/i.test(s.url)){const a=el('a',s.label||s.url);a.href=s.url.startsWith('izvori/')?'../../'+s.url:s.url;li.append(a);}
+    else if(s.label)li.textContent=s.label;else continue;
+    sources.append(li);
+  }
+  const linkFile=(ext,caption)=>{const a=el('a',caption);a.href=P.id+'.'+ext;const li=el('li');li.append(a);sources.append(li);};
+  if(P.kitice.length)linkFile('abc','Preuzmi notni zapis (ABC)');
+  if(P.gabc)linkFile('gabc','Preuzmi gregorijanski zapis (GABC)');
+  if(P.napomena)sources.append(el('li',P.napomena));
+  if(P.srodne.length&&!params.has('ugradeno')){
+    const section=$('usporedba'), prostor=$('prostor-usporedbe');section.hidden=false;
+    const label=el('label','Usporedi s drugom inačicom '),sel=el('select');sel.setAttribute('aria-label','Druga inačica');const none=el('option','Odaberi inačicu');none.value='';sel.append(none);
+    P.srodne.forEach(s=>{const o=el('option',s.jezik+' · '+s.naslov);o.value=s.url;sel.append(o);});
+    let okvir,observer,onPlay;
+    sel.addEventListener('change',()=>{
+      observer?.disconnect();if(onPlay)$('zvuk').removeEventListener('play',onPlay);
+      prostor.replaceChildren();prostor.hidden=!sel.value;document.body.classList.toggle('ima-usporedbu',!!sel.value);
+      if(!sel.value)return;
+      okvir=el('iframe');okvir.className='drugi-zapis';okvir.title=sel.selectedOptions[0].textContent;
+      const url=new URL(sel.value,location.href);url.searchParams.set('ugradeno','1');okvir.src=url;
+      const naslov=el('h2',okvir.title);prostor.append(naslov,okvir);
+      okvir.addEventListener('load',()=>{
+        const doc=okvir.contentDocument;if(!doc?.body)return;
+        observer=new ResizeObserver(()=>{okvir.style.height=Math.ceil(doc.body.getBoundingClientRect().height)+8+'px';});observer.observe(doc.body);
+        const a=doc.querySelector('audio');if(!a)return;
+        a.addEventListener('play',()=>$('zvuk').pause());onPlay=()=>a.pause();$('zvuk').addEventListener('play',onPlay);
+      });
+    });
+    label.append(sel);section.append(label);
+  }
+  if(P.kitice.length){
+    const js=el('script');js.src='../../zajednicko/abcjs-basic-min.js';js.onload=()=>{const player=el('script');player.src='../../zajednicko/pjesma.js';document.body.append(player);};document.body.append(js);
+  } else {
+    $('note').hidden=true;$('izbor-kitice').hidden=true;$('sviraj').hidden=true;document.querySelector('.redak-stanja').hidden=true;
+    const controls=document.querySelector('.gumbi'),sizes=[.85,1,1.15,1.3,1.5,1.75];
+    let size=1;
+    try {const saved=sizes.indexOf(Number(localStorage.getItem('advent.velicina'))); if(saved>=0)size=saved;} catch(e){}
+    const buttons=[[-1,'A−','Smanji tekst'],[1,'A+','Povećaj tekst']].map(([step,title,label])=>{
+      const b=el('button',title);b.type='button';b.setAttribute('aria-label',label);
+      b.addEventListener('click',()=>{size+=step;scale();try{localStorage.setItem('advent.velicina',sizes[size]);}catch(e){}});controls.append(b);return b;
+    });
+    const scale=()=>{list.style.fontSize=17*sizes[size]+'px';buttons[0].disabled=size===0;buttons[1].disabled=size===sizes.length-1;};
+    scale();
+    if(!P.literary){const p=$('notna-napomena');p.hidden=false;p.textContent=P.nedostaje||'Notni zapis još se traži.';}
+  }
+})();

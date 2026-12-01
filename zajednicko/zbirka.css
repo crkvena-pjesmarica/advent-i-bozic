@@ -1,0 +1,49 @@
+[hidden]{display:none!important}
+:root{--vel-lista:1;--tinta:#43372e}
+.vrh{border-bottom:1px solid var(--rub);font:500 .9rem/1.5 system-ui,sans-serif}
+.vrh .okvir{padding-block:.65rem}
+.vrh a,.natrag{text-underline-offset:.18em}
+.naslov-zbirke{border-bottom:1px solid var(--rub);padding:2.1rem 0 1.4rem!important}
+.naslov-zbirke h1{font-size:clamp(2rem,4.2vw,2.85rem);letter-spacing:-.025em;font-weight:600;line-height:1.12}
+.naslov-zbirke p{max-width:40rem;margin:.62rem 0 0;color:var(--blijedo);font-size:1.06rem}
+.naslovna main{padding-block:1rem 4rem}
+#skupine,.red-filtera,.sažetak-popisa{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+#skupine{margin:.75rem 0 1.15rem}
+#skupine button,.slusaj,.red-filtera button,select{border:1px solid var(--rub);background:var(--povrsina);color:var(--tekst);border-radius:1.4rem;font:500 .91rem/1.3 system-ui,sans-serif;cursor:pointer}
+#skupine button,.red-filtera button{padding:.52rem .9rem;min-height:42px}
+#skupine button[aria-pressed=true]{background:var(--naglasak);border-color:var(--naglasak);color:var(--naglasak-tekst)}
+select{padding:.45rem 1.8rem .45rem .7rem;max-width:100%;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - .84rem) 53%,calc(100% - .59rem) 53%;background-size:.27rem .27rem;background-repeat:no-repeat}
+label select{margin-inline-start:.35em}
+.red-filtera,.sažetak-popisa{justify-content:space-between;font:400 .9rem/1.4 system-ui,sans-serif}
+.red-filtera{padding-bottom:.8rem;border-bottom:1px solid var(--rub)}
+.sažetak-popisa{margin:1rem 0;color:var(--blijedo)}
+#rezultat-pretrage{margin:0}.velicina-zapisa button{font-weight:600}
+#popis h2{margin:2rem 0 .2rem;color:var(--naglasak);font-size:calc(1.62rem * var(--vel-lista));font-weight:600}
+#popis h3{margin:1.4rem 0 .25rem;font:650 calc(.96rem * var(--vel-lista))/1.4 system-ui,sans-serif}
+#popis ul{list-style:none;padding:0;margin:0}
+#popis li{display:flex;flex-wrap:wrap;gap:.35rem .7rem;align-items:center;justify-content:space-between;padding:.72rem .13rem;border-bottom:1px solid var(--rub)}
+#popis li>div{flex:1 1 12rem}#popis a{font-size:calc(1.12rem * var(--vel-lista));text-decoration:none;font-weight:600}#popis a:hover{text-decoration:underline}
+#popis small{display:block;color:var(--blijedo);font-size:calc(.92rem * var(--vel-lista));margin-top:.17rem}
+.slusaj{padding:.44rem .75rem;min-height:38px;color:var(--naglasak);white-space:nowrap}
+.slusaj[aria-pressed=true]{background:var(--istak-pozadina)}
+.nadnaslov{font:600 .89rem/1.45 system-ui,sans-serif;color:var(--blijedo);margin:1.3rem 0 .32rem}
+.pjesma .zaglavlje h1{font-weight:600;font-size:clamp(1.8rem,4.2vw,2.4rem);line-height:1.16}
+#jezici label,#usporedba label{display:block;font:500 .95rem/1.35 system-ui,sans-serif;margin:1rem 0}
+#jezici select,#usporedba select{font-family:inherit}
+.tekst-kitice li{border-radius:8px;cursor:auto;margin:.2rem 0;padding:.65rem .8rem}
+.tekst-kitice .izvorni-stih,.prijevod,.tekst-za-pjevanje{white-space:pre-line}
+.tekst-kitice .izvorni-stih{line-height:1.48}
+.tekst-kitice .prijevod{font-size:.94em;color:var(--blijedo);padding:.5rem 0 .1rem .85rem;margin:.44rem 0 0;border-left:2px solid var(--rub)}
+.tekst-preslika,.tekst-kitice img{display:block;max-width:100%;height:auto;margin:.7rem 0}
+.notna-napomena{font:400 .9rem/1.4 system-ui,sans-serif;color:var(--blijedo);margin:.65rem 0}
+.tekst-za-pjevanje{display:block;color:var(--tekst);font:1.06rem/1.5 Georgia,serif;margin:.5rem 0}
+.napomene{border-top:1px solid var(--rub);margin-top:1.8rem;font-size:.94rem;overflow-wrap:anywhere}
+.napomene li{margin:.34rem 0}
+.ugradeni-zapis .zaglavlje,.ugradeni-zapis #jezici,.ugradeni-zapis #usporedba,.ugradeni-zapis .napomene{display:none}
+.drugi-zapis{display:block;width:100%;max-width:100%;border:1px solid var(--rub);border-radius:10px;margin:.7rem 0}
+.ugradeni-zapis main.okvir{max-width:none}
+.osnovni-zapis,#prostor-usporedbe{min-width:0}
+#prostor-usporedbe h2{font-size:1.12rem;margin:.5rem 0;color:var(--naglasak)}
+@media(min-width:840px){.ima-usporedbu>.okvir,.ima-usporedbu>.upravljanje>.okvir{max-width:80rem}.ima-usporedbu .usporedni-prikaz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem}}
+:focus-visible{outline:2px solid var(--naglasak);outline-offset:3px}
+@media(max-width:480px){.naslov-zbirke{padding:1.45rem 0 1rem!important}.redak-stanja{flex-wrap:wrap}.slusaj{font-size:.85rem}#popis li>div{flex-basis:9rem}.sažetak-popisa{align-items:flex-start}}
