@@ -2,18 +2,44 @@
   'use strict';
   const params=new URLSearchParams(location.search), entries=window.INACICE;
   const revizija=new URL(document.currentScript.src).search;
-  const P=entries.find(x=>x.lang===params.get('jezik'))||entries.find(x=>x.lang==='de')||entries[0];
+  const tiha=entries[0].skupina==='tiha-noc';
+  const visejezicna=tiha && params.get('jezik')==='mul';
+  function visejezicnaTihaNoc(){
+    // Brojevi ovdje označuju kitice pojedine jezične inačice iz knjižice.
+    const izbor=[['de',1],['la',3],['uk',3],['nl-BE',2],['fr',1],['de',6]];
+    const verses=[],kitice=[],zvukovi=[],srodne=[],izvori=[];
+    const jezici=new Set();
+    for(const [lang,broj] of izbor){
+      const pjesma=entries.find(p=>p.lang===lang);
+      const note=pjesma.kitice.find(k=>k.broj===broj && !k.cjelovit);
+      const i=verses.length;
+      const jezik=pjesma.jezik.toLocaleLowerCase('hr');
+      verses.push({...pjesma.verses[note.verseIndex],lang,label:(i+1)+'. '+jezik});
+      kitice.push({...note,broj:i+1,verseIndex:i,zvuk:i,oznaka:jezik,lang});
+      zvukovi.push(pjesma.zvukovi[note.zvuk]);
+      if(!jezici.has(lang)){
+        jezici.add(lang);
+        const url='?jezik='+encodeURIComponent(lang);
+        izvori.push({url:new URL(url,location.href).href,label:pjesma.jezik+' · '+pjesma.naslov});
+        srodne.push({url,jezik:pjesma.jezik,naslov:pjesma.naslov});
+      }
+    }
+    return {id:'tiha-noc',skupina:'tiha-noc',naslov:'Tiha noć',lang:'mul',jezik:'Višejezično',season:'bozic',
+      pages:'103–106',verses,kitice,zvukovi,srodne,izvori};
+  }
+  const P=visejezicna?visejezicnaTihaNoc():entries.find(x=>x.lang===params.get('jezik'))||entries.find(x=>x.lang==='de')||entries[0];
   window.PJESMA=P;
   function el(tag,txt){const n=document.createElement(tag);if(txt)n.textContent=txt;return n;}
   const $=id=>document.getElementById(id);
-  const tiha=P.skupina==='tiha-noc';
   const title=tiha?'Tiha noć':P.naslov;
   $('naslov').textContent=title;
   document.title=title+' · Adventske i božićne pjesme';
   $('razdoblje').textContent=(P.literary?'Književni dodatak':P.season==='advent'?'Advent':'Božić')+' · '+P.jezik+(P.podrucje?' · '+P.podrucje:'')+(P.svjetovna?' · Svjetovna pjesma':'');
   if(tiha){
-    const l=el('label','Jezik ');const select=el('select');select.id='izbor-jezika';
+    const l=el('label','Jezik ili višejezična izvedba ');const select=el('select');select.id='izbor-jezika';
+    const zajednicka=el('option','Višejezična izvedba · šest kitica');zajednicka.value='mul';select.append(zajednicka);
     entries.forEach(v=>{const o=el('option',v.jezik+' · '+v.naslov);o.value=v.lang;o.selected=v.id===P.id;select.append(o);});
+    select.value=P.lang;
     select.addEventListener('change',()=>{params.set('jezik',select.value);location.search=params.toString();});
     l.append(select);$('jezici').append(l);
   }
@@ -30,9 +56,9 @@
     list.before(uputa);
   }
   P.verses.forEach((v,i)=>{
-    const row=el('li');row.dataset.verse=i;const p=el('p');p.lang=P.lang;
+    const row=el('li');row.dataset.verse=i;const p=el('p');p.lang=v.lang||P.lang;
     const label=v.kind==='refren'?'Pripjev':String(++n)+'.';
-    const b=el('span',v.label||label);b.className='broj';
+    const b=el('span',v.label||label);b.className='broj';if(visejezicna)b.lang='hr';
     p.append(b);p.append(document.createTextNode(v.v||''));p.className='izvorni-stih';
     if(v.v)row.append(p);
     if(v.izgovor){const citaj=el('p',v.izgovor);citaj.className='izgovor-kitice';citaj.lang='hr';citaj.prepend(el('strong','Izgovor. '));row.append(citaj);}
@@ -67,7 +93,7 @@
     const li=el('li'),a=el('a',vodic[1]);a.href=vodic[2];li.append(a);sources.append(li);
   }
   const linkFile=(ext,caption)=>{const a=el('a',caption);a.href=P.id+'.'+ext;const li=el('li');li.append(a);sources.append(li);};
-  if(P.kitice.length)linkFile('abc','Preuzmi notni zapis (ABC)');
+  if(P.kitice.length && !visejezicna)linkFile('abc','Preuzmi notni zapis (ABC)');
   if(P.gabc)linkFile('gabc','Preuzmi gregorijanski zapis (GABC)');
   if(P.napomena)sources.append(el('li',P.napomena));
   const povezane=new Map(P.srodne.map(r=>[r.url,r]));

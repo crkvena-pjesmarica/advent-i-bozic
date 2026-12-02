@@ -270,11 +270,12 @@
         if (sve) {
           var naslov = document.createElement('h2');
           naslov.className = 'naslov-notne-kitice';
-          naslov.textContent = P.kitice[i].oznaka || P.kitice[i].broj + '. kitica';
+          naslov.textContent = P.kitice[i].lang ? P.kitice[i].broj + '. ' + P.kitice[i].oznaka : P.kitice[i].oznaka || P.kitice[i].broj + '. kitica';
           noteDiv.appendChild(naslov);
         }
         var okvir = document.createElement('div');
         okvir.dataset.kitica = i;
+        if (P.kitice[i].lang) okvir.lang = P.kitice[i].lang;
         noteDiv.appendChild(okvir);
         prikazaniZapisi.set(i, {okvir: okvir, elementi: null});
       });
@@ -670,7 +671,8 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.textContent = P.dionice ? k.oznaka : k.broj + '.';
-      b.setAttribute('aria-label', P.dionice ? k.oznaka : k.broj + '. kitica');
+      b.setAttribute('aria-label', P.dionice ? k.oznaka : k.broj + '. kitica' + (k.lang ? ' · ' + k.oznaka : ''));
+      if (k.lang) b.title = b.getAttribute('aria-label');
       b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', function () { odaberiKiticu(i); });
       izborKitice.appendChild(b);
