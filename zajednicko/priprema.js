@@ -97,7 +97,10 @@
   if(P.kitice.length){
     const js=el('script');js.src='../../zajednicko/abcjs-basic-min.js'+revizija;js.onload=()=>{const player=el('script');player.src='../../zajednicko/pjesma.js'+revizija;document.body.append(player);};document.body.append(js);
   } else {
-    $('note').hidden=true;$('izbor-kitice').hidden=true;$('sviraj').hidden=true;document.querySelector('.redak-stanja').hidden=true;
+    const note=$('note'), partitura=note.querySelector('.partitura-pdf');
+    note.hidden=!partitura;
+    if(partitura && navigator.pdfViewerEnabled===false)partitura.hidden=true;
+    $('izbor-kitice').hidden=true;$('sviraj').hidden=true;document.querySelector('.redak-stanja').hidden=true;
     const controls=document.querySelector('.gumbi'),sizes=[.85,1,1.15,1.3,1.5,1.75];
     let size=1;
     try {const saved=sizes.indexOf(Number(localStorage.getItem('advent.velicina'))); if(saved>=0)size=saved;} catch(e){}
@@ -107,7 +110,7 @@
     });
     const scale=()=>{list.style.fontSize=17*sizes[size]+'px';buttons[0].disabled=size===0;buttons[1].disabled=size===sizes.length-1;};
     scale();
-    if(!P.literary){const p=$('notna-napomena');p.hidden=false;p.textContent=P.nedostaje||'Notni zapis još se traži.';
+    if(!partitura){const p=$('notna-napomena');p.hidden=false;p.textContent=P.nedostaje||'Notni zapis još se traži.';
       if(P.vanjskeNote){const a=el('a','Otvori note (PDF)');a.href=P.vanjskeNote;a.className='vanjske-note';p.append(document.createTextNode(' '),a);}
     }
   }

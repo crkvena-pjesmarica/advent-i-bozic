@@ -36,7 +36,7 @@
     if(metadata && (s.multi || s.title.toLowerCase()!==metadata.toLowerCase()))d.append(el('small',metadata));
     li.append(d);
     if(s.zvuk){const b=el('button','♪ Početak');b.type='button';b.className='slusaj';b.setAttribute('aria-label','Poslušaj početak pjesme '+s.title);b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>play(s,b));li.append(b);}
-    else if(s.vanjskeNote){const a=el('a','Note (PDF)');a.className='vanjske-note';a.href=s.vanjskeNote;a.setAttribute('aria-label','Otvori vanjske note za '+s.title);li.append(a);}
+    else if(s.vanjskeNote){const note=el('a','Note');note.className='vanjske-note';note.href=a.href+'#note';note.setAttribute('aria-label','Prikaži note za '+s.title);li.append(note);}
     return li;
   }
   function render(){

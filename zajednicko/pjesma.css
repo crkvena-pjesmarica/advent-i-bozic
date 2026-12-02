@@ -139,6 +139,20 @@ h2 {
   overflow-x: auto;
 }
 
+.izdanje-partiture {
+  padding: 0 .75rem;
+}
+.izvedba-partiture { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .75rem; }
+.izvedba-partiture audio { max-width: 100%; }
+.partitura-pdf {
+  display: block;
+  width: 100%;
+  height: clamp(24rem, 76vh, 60rem);
+  border: 0;
+}
+.partitura-pdf[hidden] { display: none; }
+.note:has(.izdanje-partiture) { min-height: 0; scroll-margin-top: 6rem; }
+
 .note svg {
   display: block;
 }
