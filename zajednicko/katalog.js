@@ -5,7 +5,8 @@
   const collator=new Intl.Collator('hr',{sensitivity:'base'}), compare=(a,b)=>collator.compare(a,b);
   const norm=s=>s.toLocaleLowerCase('hr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'dj')
     .replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ß/g,'ss').replace(/['’ʼ]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-  const sections=[['sve','Sve'],['advent','Adventske'],['bozic','Božićne'],['tiha','Tiha noć'],['tekst','Tekst za dopunu']];
+  const sections=[['sve','Sve'],['advent','Adventske'],['bozic','Božićne'],['tiha','Tiha noć']];
+  if(all.some(s=>s.tekstZaDopunu?.length||s.nepotpunTekst))sections.push(['tekst','Tekst za dopunu']);
   let state=new URLSearchParams(location.search), filter=sections.some(([key])=>key===state.get('skupina'))?state.get('skupina'):'sve';
   let playing=null, audio=null,timer;
   function stop(){

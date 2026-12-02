@@ -10,7 +10,7 @@
   const title=tiha?'Tiha noć':P.naslov;
   $('naslov').textContent=title;
   document.title=title+' · Adventske i božićne pjesme';
-  $('razdoblje').textContent=(P.literary?'Književni dodatak':P.season==='advent'?'Advent':'Božić')+' · '+P.jezik+(P.svjetovna?' · Svjetovna pjesma':'');
+  $('razdoblje').textContent=(P.literary?'Književni dodatak':P.season==='advent'?'Advent':'Božić')+' · '+P.jezik+(P.podrucje?' · '+P.podrucje:'')+(P.svjetovna?' · Svjetovna pjesma':'');
   if(tiha){
     const l=el('label','Jezik ');const select=el('select');select.id='izbor-jezika';
     entries.forEach(v=>{const o=el('option',v.jezik+' · '+v.naslov);o.value=v.lang;o.selected=v.id===P.id;select.append(o);});
@@ -19,12 +19,23 @@
   }
   if(params.has('ugradeno')){document.body.classList.add('ugradeni-zapis','s-tekstom');}
   const list=$('tekst-kitica'); let n=0;
+  const jezicneUpute={
+    ga:['C se čita kao k. Znak iznad á, é, í, ó i ú označuje dug samoglasnik. Uz e i i mnogi se suglasnici izgovaraju mekše, a pojedina se slova pišu kako bi označila izgovor susjednog suglasnika. Izgovor pojedine riječi može se poslušati u rječniku.','Teanglann, zvučni rječnik triju irskih narječja','https://www.teanglann.ie/en/fuaim/'],
+    mi:['Ng je jedan nosni glas, poput n u hrvatskom banka. Wh se najčešće čita kao f. Vodoravna crtica nad samoglasnikom označuje duljinu.','Sveučilište Victoria u Wellingtonu, izgovor maorskog jezika','https://www.wgtn.ac.nz/maori-at-victoria/rauemi/te-reo-at-university/te-reo-maori-pronunciation-guide'],
+    sm:['Slovo g označuje nosni glas poput n u hrvatskom banka. Apostrof označuje kratak prekid glasa u grlu, a vodoravna crtica dug samoglasnik.','Samoan Language Resources, izgovor i zvučni primjeri','https://samoan.ws/pronounce']
+  };
+  const vodic=jezicneUpute[P.lang], izgovor=P.izgovor||vodic?.[0];
+  if(izgovor){
+    const uputa=el('p');uputa.className='izgovor-uputa';uputa.append(el('strong','Izgovor. '),document.createTextNode(izgovor));
+    list.before(uputa);
+  }
   P.verses.forEach((v,i)=>{
     const row=el('li');row.dataset.verse=i;const p=el('p');p.lang=P.lang;
     const label=v.kind==='refren'?'Pripjev':String(++n)+'.';
     const b=el('span',v.label||label);b.className='broj';
     p.append(b);p.append(document.createTextNode(v.v||''));p.className='izvorni-stih';
     if(v.v)row.append(p);
+    if(v.izgovor){const citaj=el('p',v.izgovor);citaj.className='izgovor-kitice';citaj.lang='hr';citaj.prepend(el('strong','Izgovor. '));row.append(citaj);}
     if(v.hr){const tr=el('p',v.hr);tr.className='prijevod';tr.lang='hr';if(!v.v){const uv=el('strong',(v.label||label)+' ');tr.prepend(uv);}row.append(tr);}
     list.append(row);
   });
@@ -52,14 +63,20 @@
     else if(s.label)li.textContent=s.label;else continue;
     sources.append(li);
   }
+  if(vodic){
+    const li=el('li'),a=el('a',vodic[1]);a.href=vodic[2];li.append(a);sources.append(li);
+  }
   const linkFile=(ext,caption)=>{const a=el('a',caption);a.href=P.id+'.'+ext;const li=el('li');li.append(a);sources.append(li);};
   if(P.kitice.length)linkFile('abc','Preuzmi notni zapis (ABC)');
   if(P.gabc)linkFile('gabc','Preuzmi gregorijanski zapis (GABC)');
   if(P.napomena)sources.append(el('li',P.napomena));
-  if(P.srodne.length&&!params.has('ugradeno')){
+  const povezane=new Map(P.srodne.map(r=>[r.url,r]));
+  const dodatne=$('dodatne-inacice');
+  if(dodatne)for(const r of JSON.parse(dodatne.textContent)[P.id]||[])povezane.set(r.url,r);
+  if(povezane.size&&!params.has('ugradeno')){
     const section=$('usporedba'), prostor=$('prostor-usporedbe');section.hidden=false;
     const label=el('label','Usporedi s drugom inačicom '),sel=el('select');sel.setAttribute('aria-label','Druga inačica');const none=el('option','Odaberi inačicu');none.value='';sel.append(none);
-    P.srodne.forEach(s=>{const o=el('option',s.jezik+' · '+s.naslov);o.value=s.url;sel.append(o);});
+    povezane.forEach(s=>{const o=el('option',s.jezik+' · '+s.naslov);o.value=s.url;sel.append(o);});
     let okvir,observer,onPlay;
     sel.addEventListener('change',()=>{
       observer?.disconnect();if(onPlay)$('zvuk').removeEventListener('play',onPlay);

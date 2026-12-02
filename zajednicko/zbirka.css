@@ -51,3 +51,6 @@ label select{margin-inline-start:.35em}
 .naslov-notne-kitice{font:600 .94rem/1.35 system-ui,sans-serif;color:var(--blijedo);margin:1rem .5rem .3rem}
 .naslov-notne-kitice:first-child{margin-top:.25rem}
 .note .trenutna .drugi-prolaz{fill:var(--tekst)!important;color:var(--tekst);stroke:none;font-weight:normal}
+
+.izgovor-uputa{max-width:70ch;line-height:1.55}
+.izgovor-kitice{white-space:pre-line;font-style:italic;line-height:1.5}
