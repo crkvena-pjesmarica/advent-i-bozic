@@ -255,6 +255,32 @@ h2 {
   gap: 8px;
 }
 
+.sviranje-i-pracenje {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 8px;
+}
+
+.sviranje-i-pracenje label {
+  padding-inline: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#prati-note {
+  margin: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--naglasak);
+}
+
+@media (max-width: 380px) {
+  .sviranje-i-pracenje #sviraj,
+  .sviranje-i-pracenje + .velicina-zapisa button {
+    padding-inline: 5px;
+  }
+}
+
 .upravljanje button {
   flex: 1 1 auto;
   min-height: 48px;

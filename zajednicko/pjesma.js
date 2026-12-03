@@ -53,7 +53,8 @@
 
   var uDrugomZapisu = window.parent !== window &&
     new URLSearchParams(location.search).has('ugradeno');
-  var pratiRetke = P.id === 'fermarono-i-cieli' && !uDrugomZapisu;
+  var izborPracenja = null;
+  var kljucPracenja = 'advent.pratiNote';
   var trakaSviranja = gumbSviraj.closest('.upravljanje');
   if (uDrugomZapisu) {
     document.body.classList.add('ugradeni-zapis');
@@ -390,6 +391,17 @@
     animacijaPomaka = window.requestAnimationFrame(korak);
   }
 
+  function pratiTrenutniRedak() {
+    var e = elementi[trenutna];
+    if (!izborPracenja || !izborPracenja.checked || !cijelaPjesma || zvuk.paused ||
+        !e || e.redak === zadnjiRedak) return;
+    var redak = e.svg[0] && e.svg[0].closest('.abcjs-staff-wrapper');
+    if (redak) {
+      zadnjiRedak = e.redak;
+      pratiNotniRedak(redak);
+    }
+  }
+
   function postaviTrenutnu(indeks, prolaz) {
     if (indeks === trenutna && prolaz === aktivniProlaz) return;
     if (trenutna >= 0) oznaci(trenutna, false);
@@ -405,13 +417,7 @@
         noteDiv.scrollLeft += nota.left - okvir.left - 12;
       }
     }
-    if (pratiRetke && cijelaPjesma && e && e.redak !== zadnjiRedak && !zvuk.paused) {
-      var redak = e.svg[0] && e.svg[0].closest('.abcjs-staff-wrapper');
-      if (redak) {
-        zadnjiRedak = e.redak;
-        pratiNotniRedak(redak);
-      }
-    }
+    pratiTrenutniRedak();
   }
 
   // ------------------------------------------------- vrijeme reprodukcije
@@ -529,6 +535,10 @@
 
   /** Pri svakom otvaranju stranice: brzina 1× i odabir „Sve”. */
   function pocetnoStanje() {
+    if (izborPracenja) {
+      try { izborPracenja.checked = localStorage.getItem(kljucPracenja) !== '0'; }
+      catch (e) { /* Bez pohrane vrijedi izbor na otvorenoj stranici. */ }
+    }
     odabirBrzine.value = '1';
     postaviBrzinu(1);
     odaberiKiticu(P.cjelina || 0, !P.dionice);
@@ -608,7 +618,7 @@
     pokreniPetlju();
   });
   zvuk.addEventListener('pause', function () {
-    if (pratiRetke && cijelaPjesma && zadnjiRedak !== null && zvuk.paused) {
+    if (izborPracenja && cijelaPjesma && zadnjiRedak !== null && zvuk.paused) {
       zaustaviPomak();
       zadnjiRedak = null;
     }
@@ -652,6 +662,10 @@
   function odaberiKiticu(k, cijela) {
     zahtjevZaNotu++;
     cijelaPjesma = !!cijela;
+    if (izborPracenja) {
+      izborPracenja.disabled = !cijelaPjesma;
+      izborPracenja.parentNode.title = cijelaPjesma ? '' : 'Za praćenje nota odaberi „Sve”.';
+    }
     postaviTrenutnu(-1);
     oznaciDodir(-1);
     zvuk.pause();
@@ -745,6 +759,27 @@
 
   var osvjeziVelicinu = function () {};
 
+  function dodajIzborPracenja() {
+    if (P.id !== 'fermarono-i-cieli' || uDrugomZapisu) return;
+    var grupa = document.createElement('div');
+    grupa.className = 'sviranje-i-pracenje';
+    var oznaka = document.createElement('label');
+    izborPracenja = document.createElement('input');
+    izborPracenja.type = 'checkbox';
+    izborPracenja.id = 'prati-note';
+    izborPracenja.checked = true;
+    oznaka.append(izborPracenja, 'Prati note');
+    gumbSviraj.before(grupa);
+    grupa.append(gumbSviraj, oznaka);
+    izborPracenja.addEventListener('change', function () {
+      zaustaviPomak();
+      zadnjiRedak = null;
+      pratiTrenutniRedak();
+      try { localStorage.setItem(kljucPracenja, izborPracenja.checked ? '1' : '0'); }
+      catch (e) { /* Odabir vrijedi i kada preglednik ne dopušta pohranu. */ }
+    });
+  }
+
   function dodajIzborVelicine() {
     procitajVelicinu();
 
@@ -787,6 +822,7 @@
   else window.addEventListener('resize', nakonPromjeneSirine);
 
   dodajIzborVelicine();
+  dodajIzborPracenja();
   izradiIzbor();
   poveziTekst();
   pocetnoStanje();
