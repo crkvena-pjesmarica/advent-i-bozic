@@ -53,6 +53,9 @@
 
   var uDrugomZapisu = window.parent !== window &&
     new URLSearchParams(location.search).has('ugradeno');
+  var okvirUsporedbe = uDrugomZapisu && window.frameElement && window.frameElement.matches('iframe.drugi-zapis')
+    ? window.frameElement : null;
+  var prozorPracenja = okvirUsporedbe ? window.parent : window;
   var izborPracenja = null;
   var kljucPracenja = 'advent.pratiNote';
   var trakaSviranja = gumbSviraj.closest('.upravljanje');
@@ -369,23 +372,28 @@
 
   function pratiNotniRedak(redak) {
     zaustaviPomak();
-    // Kad se stranica pomakne, traka ostaje priljubljena uz vrh zaslona.
-    var rub = trakaSviranja.offsetHeight + Math.min(32, Math.round(window.innerHeight * 0.04));
-    var pomak = redak.getBoundingClientRect().top - rub;
+    // Usporedna inačica zauzima punu visinu zapisa, pa se pomiče zajednička stranica.
+    var vrh = redak.getBoundingClientRect().top;
+    if (okvirUsporedbe) vrh += okvirUsporedbe.getBoundingClientRect().top + okvirUsporedbe.clientTop;
+    var rub = Math.min(32, Math.round(prozorPracenja.innerHeight * 0.04));
+    if (!okvirUsporedbe && window.getComputedStyle(trakaSviranja).position === 'sticky') {
+      rub += trakaSviranja.offsetHeight;
+    }
+    var pomak = vrh - rub;
     if (Math.abs(pomak) <= 2) return;
-    var pocetak = window.scrollY;
-    if (Math.abs(pomak) >= window.innerHeight / 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      window.scrollTo(window.scrollX, pocetak + pomak);
+    var pocetak = prozorPracenja.scrollY;
+    if (Math.abs(pomak) >= prozorPracenja.innerHeight / 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      prozorPracenja.scrollTo(prozorPracenja.scrollX, pocetak + pomak);
       return;
     }
     // Kratak pomak između susjednih redaka prekida se odmah na pauzi ili pri ručnom pomicanju.
     var vrijeme = performance.now(), prethodni = pocetak;
     function korak(sada) {
       animacijaPomaka = null;
-      if (zvuk.paused || Math.abs(window.scrollY - prethodni) > 2) return;
+      if (zvuk.paused || Math.abs(prozorPracenja.scrollY - prethodni) > 2) return;
       var dio = Math.min(1, Math.max(0, (sada - vrijeme) / 180));
-      window.scrollTo(window.scrollX, pocetak + pomak * (1 - (1 - dio) * (1 - dio)));
-      prethodni = window.scrollY;
+      prozorPracenja.scrollTo(prozorPracenja.scrollX, pocetak + pomak * (1 - (1 - dio) * (1 - dio)));
+      prethodni = prozorPracenja.scrollY;
       if (dio < 1) animacijaPomaka = window.requestAnimationFrame(korak);
     }
     animacijaPomaka = window.requestAnimationFrame(korak);
@@ -393,7 +401,7 @@
 
   function pratiTrenutniRedak() {
     var e = elementi[trenutna];
-    if (!izborPracenja || !izborPracenja.checked || !cijelaPjesma || zvuk.paused ||
+    if (!izborPracenja || !izborPracenja.checked || izborPracenja.disabled || zvuk.paused ||
         !e || e.redak === zadnjiRedak) return;
     var redak = e.svg[0] && e.svg[0].closest('.abcjs-staff-wrapper');
     if (redak) {
@@ -618,7 +626,7 @@
     pokreniPetlju();
   });
   zvuk.addEventListener('pause', function () {
-    if (izborPracenja && cijelaPjesma && zadnjiRedak !== null && zvuk.paused) {
+    if (izborPracenja && zadnjiRedak !== null && zvuk.paused) {
       zaustaviPomak();
       zadnjiRedak = null;
     }
@@ -663,8 +671,8 @@
     zahtjevZaNotu++;
     cijelaPjesma = !!cijela;
     if (izborPracenja) {
-      izborPracenja.disabled = !cijelaPjesma;
-      izborPracenja.parentNode.title = cijelaPjesma ? '' : 'Za praćenje nota odaberi „Sve”.';
+      izborPracenja.disabled = !cijelaPjesma && !P.dionice;
+      izborPracenja.parentNode.title = izborPracenja.disabled ? 'Za praćenje nota odaberi „Sve”.' : '';
     }
     postaviTrenutnu(-1);
     oznaciDodir(-1);
@@ -760,7 +768,7 @@
   var osvjeziVelicinu = function () {};
 
   function dodajIzborPracenja() {
-    if (P.id !== 'fermarono-i-cieli' || uDrugomZapisu) return;
+    if (uDrugomZapisu && !okvirUsporedbe) return;
     var grupa = document.createElement('div');
     grupa.className = 'sviranje-i-pracenje';
     var oznaka = document.createElement('label');
@@ -771,12 +779,20 @@
     oznaka.append(izborPracenja, 'Prati note');
     gumbSviraj.before(grupa);
     grupa.append(gumbSviraj, oznaka);
-    izborPracenja.addEventListener('change', function () {
+    function primijeniPracenje() {
       zaustaviPomak();
       zadnjiRedak = null;
       pratiTrenutniRedak();
+    }
+    izborPracenja.addEventListener('change', function () {
+      primijeniPracenje();
       try { localStorage.setItem(kljucPracenja, izborPracenja.checked ? '1' : '0'); }
       catch (e) { /* Odabir vrijedi i kada preglednik ne dopušta pohranu. */ }
+    });
+    window.addEventListener('storage', function (e) {
+      if (e.key !== kljucPracenja) return;
+      izborPracenja.checked = e.newValue !== '0';
+      primijeniPracenje();
     });
   }
 
