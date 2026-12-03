@@ -34,6 +34,7 @@
   var elementi = []; // indeks note -> { abcelem, svg: [] }
   var trenutna = -1;
   var animacija = null;
+  var animacijaPomaka = null;
   var zadnjiRedak = null;
   var sirinaCrtanja = 0;
   var velicine = [0.85, 1, 1.15, 1.3, 1.5, 1.75];
@@ -52,6 +53,8 @@
 
   var uDrugomZapisu = window.parent !== window &&
     new URLSearchParams(location.search).has('ugradeno');
+  var pratiRetke = P.id === 'fermarono-i-cieli' && !uDrugomZapisu;
+  var trakaSviranja = gumbSviraj.closest('.upravljanje');
   if (uDrugomZapisu) {
     document.body.classList.add('ugradeni-zapis');
     if (new URLSearchParams(location.search).has('tekst')) document.body.classList.add('s-tekstom');
@@ -358,6 +361,35 @@
     }
   }
 
+  function zaustaviPomak() {
+    if (animacijaPomaka !== null) window.cancelAnimationFrame(animacijaPomaka);
+    animacijaPomaka = null;
+  }
+
+  function pratiNotniRedak(redak) {
+    zaustaviPomak();
+    // Kad se stranica pomakne, traka ostaje priljubljena uz vrh zaslona.
+    var rub = trakaSviranja.offsetHeight + Math.min(32, Math.round(window.innerHeight * 0.04));
+    var pomak = redak.getBoundingClientRect().top - rub;
+    if (Math.abs(pomak) <= 2) return;
+    var pocetak = window.scrollY;
+    if (Math.abs(pomak) >= window.innerHeight / 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.scrollTo(window.scrollX, pocetak + pomak);
+      return;
+    }
+    // Kratak pomak između susjednih redaka prekida se odmah na pauzi ili pri ručnom pomicanju.
+    var vrijeme = performance.now(), prethodni = pocetak;
+    function korak(sada) {
+      animacijaPomaka = null;
+      if (zvuk.paused || Math.abs(window.scrollY - prethodni) > 2) return;
+      var dio = Math.min(1, Math.max(0, (sada - vrijeme) / 180));
+      window.scrollTo(window.scrollX, pocetak + pomak * (1 - (1 - dio) * (1 - dio)));
+      prethodni = window.scrollY;
+      if (dio < 1) animacijaPomaka = window.requestAnimationFrame(korak);
+    }
+    animacijaPomaka = window.requestAnimationFrame(korak);
+  }
+
   function postaviTrenutnu(indeks, prolaz) {
     if (indeks === trenutna && prolaz === aktivniProlaz) return;
     if (trenutna >= 0) oznaci(trenutna, false);
@@ -373,8 +405,13 @@
         noteDiv.scrollLeft += nota.left - okvir.left - 12;
       }
     }
-    // Stranica se okomito ne pomiče sama: pjevač može za vrijeme sviranja čitati tekst ili izvore.
-    if (e) zadnjiRedak = e.redak;
+    if (pratiRetke && cijelaPjesma && e && e.redak !== zadnjiRedak && !zvuk.paused) {
+      var redak = e.svg[0] && e.svg[0].closest('.abcjs-staff-wrapper');
+      if (redak) {
+        zadnjiRedak = e.redak;
+        pratiNotniRedak(redak);
+      }
+    }
   }
 
   // ------------------------------------------------- vrijeme reprodukcije
@@ -548,7 +585,6 @@
         zvuk.src = snimka.url;
         zvuk.load();
       }
-      zadnjiRedak = elementi[i].redak;
       postaviVrijeme(d[0]);
       postaviTrenutnu(-1);
       oznaciDodir(i);
@@ -572,6 +608,10 @@
     pokreniPetlju();
   });
   zvuk.addEventListener('pause', function () {
+    if (pratiRetke && cijelaPjesma && zadnjiRedak !== null && zvuk.paused) {
+      zaustaviPomak();
+      zadnjiRedak = null;
+    }
     cekaSeZvuk = false;
     osvjeziGumb();
     osvjezi();
