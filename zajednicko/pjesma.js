@@ -213,9 +213,14 @@
     // nota na istom slogu to je prva od njih, pa slog ostaje istaknut).
     var nacrtano = [];
     var vlasniciSlogova = [];
+    var zavrsetak = 0;
     vo.lines.forEach(function (redak, r) {
       if (!redak.staff) return;
       redak.staff[0].voices[0].forEach(function (el) {
+        if (el.el_type === 'bar') {
+          if (el.endEnding) zavrsetak = 0;
+          if (el.startEnding) zavrsetak = Number(el.startEnding) || 0;
+        }
         if (el.el_type !== 'note') return;
         var svg = (el.abselem && el.abselem.elemset) || [];
         var slogovi = [];
@@ -241,7 +246,7 @@
           if (slog.syllable) vlasniciSlogova[red] = nacrtano.length;
         });
         nacrtano.push({
-          abcelem: el, svg: svg, slogovi: slogovi, redak: r,
+          abcelem: el, svg: svg, slogovi: slogovi, redak: r, zavrsetak: zavrsetak,
           vlasnici: el.rest ? [] : vlasniciSlogova.slice()
         });
       });
@@ -347,6 +352,14 @@
     }
   }
 
+  // Svaka nota u drugom završetku svira se prvi put, ali pjeva se donji red teksta.
+  function redPotpisaZaProlaz(indeks, prolaz) {
+    var e = elementi[indeks];
+    if (!e) return prolaz;
+    var brojRedova = e.abcelem.lyric?.length || e.vlasnici.length;
+    return e.zavrsetak > 0 && e.zavrsetak <= brojRedova ? e.zavrsetak - 1 : prolaz;
+  }
+
   function oznaci(indeks, ukljuci) {
     var e = elementi[indeks];
     if (!e) return;
@@ -446,7 +459,8 @@
     if (i >= 0 && !zvuk.paused && !zvuk.ended) {
       var d = dogadaji[i];
       var poslijeKraja = i === dogadaji.length - 1 && t > d[0] + d[1] + 0.3;
-      postaviTrenutnu(poslijeKraja ? -1 : d[2], prolazi[i]);
+      if (poslijeKraja) postaviTrenutnu(-1);
+      else postaviTrenutnu(d[2], redPotpisaZaProlaz(d[2], prolazi[i]));
     } else {
       postaviTrenutnu(-1);
     }
@@ -590,7 +604,9 @@
     var redPotpisa = potpis ? Array.prototype.indexOf.call(potpis.parentNode.children, potpis) : -1;
     var d = redPotpisa < 0 || (elementi[i].abcelem.lyric || []).length < 2
       ? odabraniDogadaj(i)
-      : dogadaji.filter(function (dogadaj) { return dogadaj[2] === i; })[redPotpisa];
+      : dogadaji.find(function (dogadaj, j) {
+        return dogadaj[2] === i && redPotpisaZaProlaz(i, prolazi[j]) === redPotpisa;
+      });
     if (!d) return;
     var k = P.kitice[kitica];
     if (k.od !== undefined && (d[0] < k.od || d[0] >= k.do)) odaberiKiticu(P.cjelina, true);
